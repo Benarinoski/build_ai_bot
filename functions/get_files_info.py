@@ -23,9 +23,9 @@ def get_files_info(working_directory, directory="."):
             # print(size)
             # return files_info
         return "\n".join(files_info)
-    except:
+    except Exception as e:
         # print("error")
-        return f"Error: Not a file or directory."
+        return f"Error: {e}"
 
     # try:
     #     # files_info = "\n".join(list(map(lambda name: f"- {name}: {map(lambda size: f"file_size={size} bytes, {map(lambda dorf: f"is_dir={dorf}", os.path.isdir(os.path.join(full_path, name)))}", os.path.getsize(os.path.join(full_path, name)))}", os.listdir(os.path.abspath(full_path)))))
