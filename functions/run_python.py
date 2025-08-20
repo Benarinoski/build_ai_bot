@@ -1,5 +1,25 @@
 import os
 import subprocess
+from google import genai
+from google.genai import types
+
+schema_run_python_file = types.FunctionDeclaration(
+    name="run_python_file",
+    description="Runs the python function from the chosen file path and returns the stdout, stderr, and return code if exit code is not 0. Constrained to the working directory.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="The path to the file containing the python function to run, relative to the working directory. If not provided, lists files in the working directory itself.",
+            ),
+            "args": types.Schema(
+                type=types.Type.OBJECT,
+                description="An optional list of additional arguments to run through the desired python function. Okay if not provided.",
+            ),
+        },
+    ),
+)
 
 def run_python_file(working_directory, file_path, args=[]):
     full_path = os.path.join(working_directory, file_path)
