@@ -43,31 +43,44 @@ def main():
         print("Error: No prompt provided \nUsage: main.py <prompt>")
         sys.exit(1)
     
-    print("Hello from build-ai-bot! \n")
-
-    response = client.models.generate_content(model='gemini-2.0-flash-001', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt))
-    y = response.usage_metadata.candidates_token_count
-    x = response.usage_metadata.prompt_token_count
-
-    for text in response.candidates:
-        
-
     is_verbose = "--verbose" in sys.argv
 
-    if is_verbose:
-        print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {x} \nResponse tokens: {y} \n")
-    if response.function_calls:
-        for function_call_part in response.function_calls:
-            # print(f"Calling function: {function_call_part.name}({function_call_part.args})")
-            function_call_result = call_function(function_call_part, is_verbose)
-            if not function_call_result.parts[0].function_response.response:
-                raise Exception("Error: Not able to generate a response.")
-            if "--verbose" in sys.argv:
-                print(f"-> {function_call_result.parts[0].function_response.response}")
+    print("Hello from build-ai-bot! \n")
 
-    else:
-        print(response.text)
+    count = 0
+    while count < 20:
+        try:
+            response = client.models.generate_content(model='gemini-2.0-flash-001', contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt))
+            y = response.usage_metadata.candidates_token_count
+            x = response.usage_metadata.prompt_token_count
+
+            for i in response.candidates:
+                messages.append(i.content)
+
+            if is_verbose:
+                print(f"User prompt: {user_prompt}")
+                print(f"Prompt tokens: {x} \nResponse tokens: {y} \n")
+
+            if not response.function_calls:
+                if response.text:
+                    print("Final response:")
+                    print(response.text)
+                break
+
+            
+            function_responses = []
+            for function_call_part in response.function_calls:
+                # print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+                function_call_result = call_function(function_call_part, is_verbose)
+                function_responses.append(function_call_result.parts[0])
+                if not function_call_result.parts[0].function_response.response:
+                    raise Exception("Error: Not able to generate a response.")
+                if "--verbose" in sys.argv:
+                    print(f"-> {function_call_result.parts[0].function_response.response}")
+            messages.append(types.Content(role="user", parts=function_responses))
+            count += 1
+        except Exception as e:
+            print(f"Error: {e}")
 
 
 if __name__ == "__main__":
